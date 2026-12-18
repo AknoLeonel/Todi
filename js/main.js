@@ -151,6 +151,21 @@
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
     revealEls.forEach(function (el) { io.observe(el); });
 
+    /* Rede de segurança: se o IntersectionObserver não disparar (separador em segundo plano,
+       scroll muito rápido), o próprio scroll revela o que já entrou no ecrã. */
+    var pendingReveal = Array.prototype.slice.call(revealEls);
+    function revealSweep() {
+      var vh = window.innerHeight || 800;
+      pendingReveal = pendingReveal.filter(function (el) {
+        if (el.classList.contains("is-in")) return false;
+        if (el.getBoundingClientRect().top < vh * 0.96) { el.classList.add("is-in"); io.unobserve(el); return false; }
+        return true;
+      });
+      if (!pendingReveal.length) window.removeEventListener("scroll", revealSweep);
+    }
+    window.addEventListener("scroll", revealSweep, { passive: true });
+    setTimeout(revealSweep, 1200);
+
     var cio = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
